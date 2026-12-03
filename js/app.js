@@ -15,6 +15,16 @@ import { APP_VERSION } from './version.js';
 
 const $ = (sel) => document.querySelector(sel);
 const isRtl = () => document.documentElement.dir === 'rtl';
+// 打開對話框。焦點放哪：有滑鼠的電腦放在第一個欄位（可以直接打字）；手機放在對話框本身，
+// 不要一打開就跳鍵盤，也不會框住標題列的 ✕（它是第一個能按的東西）。要指定某一欄就在打開後自己 focus。
+function openDialog(dialog) {
+  dialog.showModal();
+  const first = [...dialog.querySelectorAll('input, textarea, select')].find((el) =>
+    !el.disabled && !['hidden', 'checkbox', 'radio', 'color'].includes(el.type) && el.getClientRects().length);
+  if (first && matchMedia('(hover: hover) and (pointer: fine)').matches) first.focus();
+  else { dialog.tabIndex = -1; dialog.focus({ preventScroll: true }); }
+}
+
 // 一組 role=radio 按鈕：依 data-* 的值同步 aria-checked
 const syncRadios = (selector, key, value) => document.querySelectorAll(selector).forEach((b) => b.setAttribute('aria-checked', String(b.dataset[key] === value)));
 const CLOUD = !!CLIENT_ID; // 沒設定 Google 用戶端時只做本機記錄
@@ -396,8 +406,8 @@ function openForm(record, preset = {}) {
   form.elements.time.max = nowLocal();
   $('#btn-delete').hidden = !record;
   showError($('#form-error'), '');
-  $('#record-dialog').showModal();
-  (record ? form.elements.time : form.elements.systolic).focus(); // 不是 ✕（標題列的第一個按鈕）
+  openDialog($('#record-dialog'));
+  if (!record) form.elements.systolic.focus(); // 新增：先填數字
 }
 
 function submitForm(e) {
@@ -487,7 +497,7 @@ function openImport() {
   $('#ai-claude').href = links.claude;
   $('#import-text').value = '';
   previewImport();
-  $('#import-dialog').showModal();
+  openDialog($('#import-dialog'));
 }
 
 function copyPrompt() {
@@ -672,7 +682,7 @@ function openAiDialog() {
   $('#ai-days').innerHTML = AI_DAYS.map((n) => chipHtml('radio', 'ai-days', n, t('ai.daysN', { n }), n === days)).join('');
   $('#ai-notes').checked = aiState.notes;
   updateAiPrompt();
-  $('#ai-dialog').showModal();
+  openDialog($('#ai-dialog'));
 }
 
 function updateAiPrompt() {
