@@ -253,16 +253,20 @@
   <!-- 編輯 / 補登：手機為全螢幕，桌機為置中對話框（欄位由 app.js 產生，與首頁表單相同） -->
   <dialog id="record-dialog">
     <form id="record-form" method="dialog" novalidate>
-      <div class="dialog-body">
+      <div class="dialog-head">
+        <button type="button" class="dialog-close" data-close-dialog data-i18n-attr="aria-label:import.close">✕</button>
         <h2 id="form-title"></h2>
+        <button type="submit" class="btn small dialog-head-save" data-i18n="form.save"></button>
+      </div>
+      <div class="dialog-body">
         <div id="form-fields"></div>
         <p id="form-error" class="error" role="alert" hidden></p>
       </div>
       <div class="dialog-actions">
         <button type="button" id="btn-delete" class="btn danger ghost" data-i18n="form.delete"></button>
         <span class="spacer"></span>
-        <button type="button" id="btn-cancel" class="btn ghost" data-i18n="form.cancel"></button>
-        <button type="submit" class="btn" data-i18n="form.save"></button>
+        <button type="button" id="btn-cancel" class="btn ghost" data-close-dialog data-i18n="form.cancel"></button>
+        <button type="submit" class="btn dialog-footer-save" data-i18n="form.save"></button>
       </div>
     </form>
   </dialog>
@@ -270,18 +274,21 @@
   <!-- 匯入：AI 整理 → 貼上 → 預覽 → 匯入；或直接選擇本網站匯出的 JSON 檔 -->
   <dialog id="import-dialog">
     <form id="import-form" method="dialog">
-      <div class="dialog-body">
+      <div class="dialog-head">
+        <button type="button" class="dialog-close" data-close-dialog data-i18n-attr="aria-label:import.close">✕</button>
         <h2 data-i18n="import.title"></h2>
+      </div>
+      <div class="dialog-body">
         <p class="muted small" data-i18n="import.privacy"></p>
 
-        <p class="step" data-i18n="import.step1"></p>
+        <h3 class="form-section" data-i18n="import.step1"></h3>
         <div class="ai-buttons">
           <a id="ai-chatgpt" class="btn ghost" target="_blank" rel="noopener noreferrer" data-i18n="import.openChatgpt"></a>
           <a id="ai-claude" class="btn ghost" target="_blank" rel="noopener noreferrer" data-i18n="import.openClaude"></a>
           <button type="button" id="btn-copy-prompt" class="btn ghost" data-i18n="import.copyPrompt"></button>
         </div>
 
-        <p class="step" data-i18n="import.step2"></p>
+        <h3 class="form-section" data-i18n="import.step2"></h3>
         <textarea id="import-text" rows="6" data-i18n-attr="placeholder:import.placeholder"></textarea>
         <label class="file-pick">
           <span data-i18n="import.file"></span>
@@ -290,7 +297,7 @@
         <div id="import-preview" class="import-preview"></div>
       </div>
       <div class="dialog-actions">
-        <button type="button" id="btn-import-close" class="btn ghost" data-i18n="import.close"></button>
+        <button type="button" id="btn-import-close" class="btn ghost" data-close-dialog data-i18n="import.close"></button>
         <span class="spacer"></span>
         <button type="submit" id="btn-import-confirm" class="btn" disabled></button>
       </div>
@@ -300,8 +307,11 @@
   <!-- AI 分析：選問題與期間，複製後開啟 AI -->
   <dialog id="ai-dialog">
     <form id="ai-form" method="dialog">
-      <div class="dialog-body">
+      <div class="dialog-head">
+        <button type="button" class="dialog-close" data-close-dialog data-i18n-attr="aria-label:import.close">✕</button>
         <h2 data-i18n="ai.title"></h2>
+      </div>
+      <div class="dialog-body">
         <p id="ai-privacy" class="warning small"></p>
         <fieldset class="field"><legend data-i18n="ai.question"></legend><div id="ai-presets" class="chips"></div></fieldset>
         <fieldset class="field"><legend data-i18n="ai.range"></legend><div id="ai-days" class="chips"></div></fieldset>
@@ -350,7 +360,7 @@
       </div>
       <div class="dialog-actions">
         <span class="spacer"></span>
-        <button type="button" id="btn-clear-cancel" class="btn ghost" data-i18n="form.cancel"></button>
+        <button type="button" id="btn-clear-cancel" class="btn ghost" data-close-dialog data-i18n="form.cancel"></button>
         <button type="submit" id="btn-clear-confirm" class="btn danger-solid" disabled data-i18n="clear.confirm"></button>
       </div>
     </form>

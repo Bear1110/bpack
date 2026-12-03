@@ -101,6 +101,8 @@ export default {
   'form.titleNew': '新增紀錄',
   'form.titleEdit': '編輯紀錄',
   'form.delete': '刪除',
+  'form.secReading': '量測',
+  'form.secMore': '情況與備註（可不填）',
   'form.cancel': '取消',
   'form.save': '儲存',
   'undo.deleted': '已刪除這筆紀錄',

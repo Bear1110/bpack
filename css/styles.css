@@ -282,7 +282,7 @@ body[data-view="settings"] #view-settings { display: flex; }
   align-items: center; column-gap: .6rem; row-gap: .2rem;
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: .55rem .8rem; cursor: pointer; min-height: var(--tap);
 }
-.reading:hover { border-color: var(--primary); }
+@media (hover: hover) { .reading:hover { border-color: var(--primary); } } /* 手機點過會留著 :hover，看起來像選到 */
 .reading .cat-dot { grid-area: dot; }
 .reading-when { grid-area: when; display: inline-flex; align-items: center; gap: .3rem; color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; min-width: 0; }
 .reading-when .icon { width: 16px; height: 16px; }
@@ -401,7 +401,7 @@ body[data-view="settings"] #view-settings { display: flex; }
 .site-footer a { color: var(--muted); }
 .site-footer nav { display: inline-flex; align-items: center; gap: .3rem; flex-wrap: wrap; justify-content: center; }
 .footer-gh { display: inline-flex; align-items: center; }
-.footer-gh:hover { color: var(--text); }
+@media (hover: hover) { .footer-gh:hover { color: var(--text); } } /* 手機點過會留著 :hover，看起來像選到 */
 .footer-gh .icon { width: 18px; height: 18px; }
 .footer-version { font-size: .75rem; opacity: .7; font-variant-numeric: tabular-nums; }
 
@@ -460,6 +460,31 @@ dialog form { display: flex; flex-direction: column; height: 100%; }
   display: flex; gap: .5rem; align-items: center;
   padding: .75rem var(--gutter) calc(.75rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border); background: var(--surface);
+}
+/* 標題列：手機（全螢幕）是「✕｜標題｜儲存」，桌機是「標題｜✕」、儲存回到底部按鈕列。
+   標題列和按鈕列都不跟著捲動，只有 .dialog-body 捲動，所以長表單的儲存列一直在視窗底部 */
+.dialog-head {
+  display: flex; align-items: center; gap: .5rem;
+  padding: calc(.25rem + env(safe-area-inset-top)) var(--gutter) .25rem .25rem;
+  border-bottom: 1px solid var(--border); background: var(--surface);
+}
+.dialog-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 1.1rem; }
+.dialog-close {
+  appearance: none; flex: none; border: 0; background: none; color: var(--muted); cursor: pointer;
+  width: var(--tap); height: var(--tap); border-radius: 50%; font: inherit; font-size: 1.3rem; line-height: 1;
+}
+.dialog-head + .dialog-body { padding-top: 1rem; }
+dialog.confirm-dialog h2 { font-size: 1.1rem; }
+/* 對話框裡的表單：一欄、由上往下讀；欄位多就用 .form-section 分區塊 */
+.form-section {
+  margin: 1.25rem 0 .75rem; padding-top: 1rem; border-top: 1px solid var(--border);
+  font-size: .95rem; font-weight: 700;
+}
+.form-section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+@media (max-width: 599.98px) {
+  /* 手機：儲存在標題列，底部按鈕平分整列 */
+  .dialog-actions .dialog-footer-save, .dialog-actions .spacer { display: none; }
+  .dialog-actions .btn { flex: 1; }
 }
 
 .seg { display: flex; flex: 1 1 260px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
@@ -562,7 +587,6 @@ dialog.confirm-dialog .dialog-body { padding-top: 1.25rem; }
 /* 匯入 */
 .file-pick { display: flex; flex-direction: column; gap: .35rem; margin-top: .75rem; font-size: .85rem; color: var(--muted); }
 .file-pick input { padding: .4rem; font-size: .85rem; min-height: 0; }
-.step { font-weight: 600; margin: 1.25rem 0 .5rem; }
 .ai-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
 .ai-buttons .btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; flex: 1 1 auto; }
 
@@ -634,12 +658,15 @@ body[data-view="list"] .fab { display: grid; place-items: center; }
   .key-figures { grid-template-columns: 1fr 1fr; column-gap: 2rem; }
 
   dialog {
-    width: min(640px, calc(100vw - 48px)); height: auto; max-height: calc(100dvh - 48px);
+    width: min(600px, calc(100vw - 48px)); height: fit-content; max-height: calc(100dvh - 48px);
     margin: auto; border-radius: var(--radius); --enter: scale(.97);
   }
   dialog form { height: auto; max-height: calc(100dvh - 48px); }
   .dialog-body { padding: 1.25rem 1.5rem; }
   .dialog-actions { padding: .75rem 1.5rem; }
+  .dialog-head { padding: .6rem .6rem .6rem 1.5rem; }
+  .dialog-close { order: 1; }
+  .dialog-head-save { display: none; }
 }
 
 /* ---------- 桌機：分頁移到標題列；「記錄」與「紀錄」並排成總覽 ---------- */

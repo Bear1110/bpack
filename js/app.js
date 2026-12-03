@@ -248,26 +248,35 @@ function fieldsHtml({ dialog }) {
         <label><input type="radio" name="tags" value="after_meds"${taken ? ' checked' : ''}><span>${esc(t('log.medsYes'))}</span></label>
       </div>
     </div>` : '';
-  return `
+  const bpInputs = `
     <div class="bp-inputs">
       ${num('systolic', 'systolicHint', 'log.unit', '120')}
       <span class="bp-slash" aria-hidden="true">/</span>
       ${num('diastolic', 'diastolicHint', 'log.unit', '80')}
       ${num('pulse', 'pulseHint', 'log.pulseUnit', '70', false)}
+    </div>`;
+  const moreFields = `
+      <fieldset class="field"><legend>${esc(t('log.arm'))}</legend><div class="chips">${chips('arm', 'radio')}</div></fieldset>
+      <fieldset class="field"><legend>${esc(t('log.tags'))}</legend><div class="chips">${chips('tags', 'checkbox')}</div></fieldset>
+      <label class="field"><span>${esc(t('log.notes'))}</span><textarea name="notes" rows="2"></textarea></label>`;
+  // 對話框：一欄由上往下、分區塊（時間 → 數值 → 可不填的情況與備註），全部攤開不收合
+  if (dialog) return `
+    <h3 class="form-section">${esc(t('form.secReading'))}</h3>
+    <label class="field"><span>${esc(t('log.time'))}</span><input type="datetime-local" name="time" required></label>
+    ${bpInputs}
+    <h3 class="form-section">${esc(t('form.secMore'))}</h3>
+    ${moreFields}`;
+  return `
+    ${bpInputs}
+    <div class="log-time">
+      ${icon('clock')}<span class="log-time-text" data-time-text></span>
+      <button type="button" class="link-btn" data-toggle-time>${esc(t('log.changeTime'))}</button>
+      <input type="datetime-local" name="time" class="log-time-input" hidden aria-label="${esc(t('log.time'))}">
     </div>
-    ${dialog
-      ? `<label class="field"><span>${esc(t('log.time'))}</span><input type="datetime-local" name="time" required></label>`
-      : `<div class="log-time">
-          ${icon('clock')}<span class="log-time-text" data-time-text></span>
-          <button type="button" class="link-btn" data-toggle-time>${esc(t('log.changeTime'))}</button>
-          <input type="datetime-local" name="time" class="log-time-input" hidden aria-label="${esc(t('log.time'))}">
-        </div>`}
     ${medsRow}
     <details class="log-more">
       <summary>${esc(t('log.more'))}</summary>
-      <fieldset class="field"><legend>${esc(t('log.arm'))}</legend><div class="chips">${chips('arm', 'radio')}</div></fieldset>
-      <fieldset class="field"><legend>${esc(t('log.tags'))}</legend><div class="chips">${chips('tags', 'checkbox')}</div></fieldset>
-      <label class="field"><span>${esc(t('log.notes'))}</span><textarea name="notes" rows="2"></textarea></label>
+      ${moreFields}
     </details>`;
 }
 
@@ -342,7 +351,8 @@ function fillForm(form, r) {
   form.querySelectorAll('input[name="arm"]').forEach((el) => { el.checked = el.value === r.arm; });
   form.querySelectorAll('input[name="tags"]').forEach((el) => { el.checked = r.tags?.includes(el.value); });
   f.notes.value = r.notes || '';
-  form.querySelector('.log-more').open = !!(r.arm || r.tags?.length || r.notes);
+  const more = form.querySelector('.log-more'); // 只有首頁的表單收合，對話框全部攤開
+  if (more) more.open = !!(r.arm || r.tags?.length || r.notes);
 }
 
 function showError(el, msg) {
@@ -387,7 +397,7 @@ function openForm(record, preset = {}) {
   $('#btn-delete').hidden = !record;
   showError($('#form-error'), '');
   $('#record-dialog').showModal();
-  if (!record) form.elements.systolic.focus();
+  (record ? form.elements.time : form.elements.systolic).focus(); // 不是 ✕（標題列的第一個按鈕）
 }
 
 function submitForm(e) {
@@ -1016,7 +1026,8 @@ function bindEvents() {
   }
 
   $('#record-form').addEventListener('submit', submitForm);
-  $('#btn-cancel').addEventListener('click', () => $('#record-dialog').close());
+  // 對話框標題列的 ✕
+  document.addEventListener('click', (e) => e.target.closest('[data-close-dialog]')?.closest('dialog')?.close());
   $('#btn-delete').addEventListener('click', deleteEditing);
 
   const openById = (e) => {
@@ -1057,7 +1068,6 @@ function bindEvents() {
   $('#btn-clear').addEventListener('click', openClearDialog);
   $('#clear-input').addEventListener('input', onClearInput);
   $('#clear-form').addEventListener('submit', confirmClear);
-  $('#btn-clear-cancel').addEventListener('click', () => $('#clear-dialog').close());
 
   $('#btn-install').addEventListener('click', install);
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -1082,7 +1092,6 @@ function bindEvents() {
     previewImport();
   });
   $('#import-form').addEventListener('submit', confirmImport);
-  $('#btn-import-close').addEventListener('click', () => $('#import-dialog').close());
 
   $('#view-calendar').addEventListener('click', onCalendarClick);
   $('#cal-month-input').addEventListener('change', (e) => { if (e.target.value) goCal({ month: e.target.value }); });

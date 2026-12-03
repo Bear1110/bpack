@@ -101,6 +101,8 @@ export default {
   'form.titleNew': 'New reading',
   'form.titleEdit': 'Edit reading',
   'form.delete': 'Delete',
+  'form.secReading': 'Reading',
+  'form.secMore': 'Situation & notes (optional)',
   'form.cancel': 'Cancel',
   'form.save': 'Save',
   'undo.deleted': 'Reading deleted',
