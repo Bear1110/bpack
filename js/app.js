@@ -12,6 +12,7 @@ import { AI_PRESETS, AI_DAYS, buildAnalysisPrompt, aiLinks } from './aianalysis.
 import { applyIcons, icon } from './icons.js';
 import { esc, catDot, chipHtml } from './html.js';
 import { APP_VERSION } from './version.js';
+import { initTabbar } from './tabbar.js';
 
 const $ = (sel) => document.querySelector(sel);
 const isRtl = () => document.documentElement.dir === 'rtl';
@@ -1115,6 +1116,7 @@ function bindEvents() {
   });
 
   document.querySelectorAll('.nav button').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
+  initTabbar({ tabs: '.nav', mobile: '(max-width: 899px)' }); // 手機分頁列往下滑縮成左下角小圓
 
   window.addEventListener('online', trySync);
   window.addEventListener('offline', () => { syncState = 'offline'; renderSync(); });

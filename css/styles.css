@@ -32,6 +32,9 @@
   --radius: 14px;
   --gutter: 16px;
   --tabbar-h: 60px;
+  --tabbar-gap: 10px; /* 手機分頁膠囊離邊緣多遠 */
+  --tabbar-dot: 48px; /* 縮起來的小圓 */
+  --tabbar-space: calc(var(--tabbar-h) + var(--tabbar-gap) + env(safe-area-inset-bottom)); /* 內容底下要讓出多少 */
   --topbar-h: 56px;
   --tap: 44px; /* 最小觸控尺寸 */
   color-scheme: light;
@@ -78,7 +81,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Noto Sans SC", "Noto Sans JP", "PingFang TC", "Hiragino Sans", sans-serif;
-  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  padding-bottom: var(--tabbar-space);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -146,14 +149,10 @@ h2 { font-size: 1rem; margin: 0 0 .5rem; }
 }
 .demo-banner[hidden] { display: none; }
 
-/* ---------- 分頁：手機固定在底部 ---------- */
+/* ---------- 分頁：手機、平板是浮在內容上的毛玻璃膠囊 ----------
+   往下滑縮成左下角一顆小圓（只剩現在這頁的圖示），往上滑、點它、換頁、回到最上面再展開（js/tabbar.js，來源：reze-helper）。
+   桌機（≥ 900px）移到標題列，見最下面；動畫在最下面「動態」那段 */
 
-.nav {
-  position: fixed; inset-inline: 0; bottom: 0; z-index: 10;
-  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
-  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
-  background: var(--surface); border-top: 1px solid var(--border);
-}
 .nav button {
   appearance: none; border: 0; background: none; font: inherit; font-size: .72rem;
   color: var(--muted); cursor: pointer; min-height: var(--tap);
@@ -161,6 +160,30 @@ h2 { font-size: 1rem; margin: 0 0 .5rem; }
 }
 .nav-icon .icon { width: 24px; height: 24px; }
 .nav button.active { color: var(--primary); font-weight: 700; }
+
+@media (max-width: 899px) {
+  .nav {
+    --pill-w: calc(100% - 2 * var(--tabbar-gap) - env(safe-area-inset-left) - env(safe-area-inset-right));
+    position: fixed; z-index: 10;
+    left: calc(var(--tabbar-gap) + env(safe-area-inset-left));
+    bottom: calc(var(--tabbar-gap) + env(safe-area-inset-bottom));
+    width: var(--pill-w); height: var(--tabbar-h);
+    display: flex; padding: 4px; gap: 2px; overflow: hidden; border-radius: 999px;
+    background: var(--surface); /* 不支援 color-mix 的瀏覽器：實心 */
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(18px) saturate(1.6);
+    border: 1px solid var(--border);
+    border-color: color-mix(in srgb, var(--border) 80%, transparent);
+    box-shadow: 0 8px 32px rgb(0 0 0 / .16);
+  }
+  .nav button { flex: 1 1 0; min-width: 0; min-height: 0; height: 100%; padding: 0; border-radius: 999px; overflow: hidden; }
+  .nav button.active { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+
+  .tabbar-collapsed .nav { --pill-w: var(--tabbar-dot); height: var(--tabbar-dot); padding: 0; gap: 0; cursor: pointer; }
+  .tabbar-collapsed .nav button:not(.active) { flex-grow: 0; opacity: 0; visibility: hidden; } /* visibility：看不見的也不能用 Tab 鍵、報讀器點到 */
+  .tabbar-collapsed .nav button.active { background: none; font-size: 0; gap: 0; } /* 字級 0 藏字，只剩圖示 */
+}
 
 /* ---------- 內容 ---------- */
 
@@ -616,7 +639,7 @@ dialog.confirm-dialog .dialog-body { padding-top: 1.25rem; }
 .fab {
   position: fixed; z-index: 9; display: none;
   inset-inline-end: var(--gutter);
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--gutter));
+  bottom: calc(var(--tabbar-space) + var(--gutter));
   width: 56px; height: 56px; border-radius: 50%; border: 0; cursor: pointer;
   background: var(--primary); color: var(--primary-text);
   box-shadow: 0 6px 18px rgb(0 0 0 / .25);
@@ -626,7 +649,7 @@ body[data-view="list"] .fab { display: grid; place-items: center; }
 
 .toast {
   position: fixed; inset-inline: var(--gutter); margin-inline: auto; width: fit-content; z-index: 20;
-  bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom));
+  bottom: calc(var(--tabbar-space) + 16px);
   background: var(--text); color: var(--bg); padding: .6rem 1rem; border-radius: 16px; font-size: .9rem;
   text-align: center; max-width: min(520px, calc(100vw - 2 * var(--gutter)));
   display: flex; align-items: center; justify-content: center; gap: .75rem;
@@ -722,7 +745,8 @@ body[data-view="list"] .fab { display: grid; place-items: center; }
 /* ---------- 動態：短而安靜，系統設定「減少動態效果」時完全不動 ---------- */
 @media (prefers-reduced-motion: no-preference) {
   /* 分頁切換：底部/頂部分頁按鈕的顏色與底色漸變 */
-  .nav button { transition: color .18s ease, background-color .18s ease; }
+  .nav button { transition: flex-grow .32s cubic-bezier(.3, .7, .2, 1), opacity .2s, visibility .32s, font-size .2s, color .18s ease, background-color .18s ease; } /* flex-grow 以下：手機分頁列縮成小圓 */
+  @media (max-width: 899px) { .nav { transition: width .32s cubic-bezier(.3, .7, .2, 1), height .32s cubic-bezier(.3, .7, .2, 1); } }
   .nav-icon .icon { transition: transform .18s ease; }
   .nav button.active .nav-icon .icon { transform: scale(1.08); }
 
