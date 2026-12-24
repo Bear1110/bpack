@@ -274,6 +274,8 @@ export default {
   'demo.desc': 'Explore the calendar, stats and doctor summary with about seven months of sample readings. Nothing is synced and your real readings are not touched; the sample data is removed when you leave.',
   'demo.enter': 'Try demo mode',
   'demo.exit': 'Leave demo',
+  'update.available': 'A new version of the site is available.',
+  'update.reload': 'Reload',
   'demo.try': 'See an example first',
   'demo.banner': 'Demo mode: this is sample data. It is not synced and does not affect your readings.',
   'share.name': 'BPack — blood pressure diary',

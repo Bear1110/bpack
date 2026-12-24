@@ -274,6 +274,8 @@ export default {
   'demo.desc': '用約 7 個月的範例資料，看看日曆、統計和看診摘要長什麼樣子。不會同步，也不會動到你的真實紀錄；離開後範例資料會清除。',
   'demo.enter': '進入示範模式',
   'demo.exit': '離開示範',
+  'update.available': '網站有新版本。',
+  'update.reload': '重新整理',
   'demo.try': '先看看範例',
   'demo.banner': '示範模式：這些是範例資料，不會同步，也不會影響你的紀錄。',
   'share.name': 'BPack — 血壓日記',
