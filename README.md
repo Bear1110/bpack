@@ -36,13 +36,16 @@ BPack 是免費的血壓日記。量完血壓輸入收縮壓、舒張壓、心�
 
 ## 開發
 
-純靜態網站（HTML / CSS / JavaScript modules），不需要建置步驟。
+純靜態網站（HTML / CSS / JavaScript modules），本機直接開原始檔，不用先建置。
 
 ```sh
 python3 -m http.server 8000   # 本機預覽：http://localhost:8000/
 node --test                   # 統計邏輯的測試
 node tools/check-locales.mjs  # 多國語系檢查
+npm ci && npm run build       # 產生要發布的網站 dist/（合併壓縮，只用到 esbuild；node --test 也需要先 npm ci）
 ```
+
+推到 `main` 後 GitHub Actions 會跑測試、建置、發布，測試沒過就不發布。版本由內容雜湊決定（`tools/build.mjs`），不用手動改 `sw.js`；使用者打開時先用裝置上存好的版本，新版在背景換上（`sw.js`、`js/update.js`）。
 
 部署前請在 `js/config.js` 填入自己的 Google OAuth 用戶端 ID（網頁應用程式），並在 Cloud Console 把同意畫面切到「正式發布」。
 
