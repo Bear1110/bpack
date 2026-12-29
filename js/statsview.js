@@ -4,9 +4,9 @@
 
 import { CATEGORIES, PERIODS, classify, inRange, dailyAverages, summarize, splitByMeds, localDate, parseDay, addDays, bpText } from './stats.js';
 import { lineChart, tableView, proportionList, attachTooltips, applyProportions } from './charts.js';
-import { readJson, writeJson } from './store.js';
+import { readJson, writeJson } from './prefs.js';
 import { esc, catDot } from './html.js';
-import { icon } from './icons.js';
+import { icon, printDoc } from './ui.js';
 
 const STATE_KEY = 'bp.statsState';
 const RANGES = ['7', '30', '90', '365', 'all'];
@@ -21,7 +21,7 @@ export function createStatsView(root, { t, getLang, getRecords, onAiAnalysis }) 
   const nOf = (n, total) => `${pct(n, total)}（${t('st.nOf', { n, total })}）`;
   const dateText = (day) => parseDay(day).toLocaleDateString(getLang(), { year: 'numeric', month: 'numeric', day: 'numeric' });
   const shortDay = (day, withYear) => parseDay(day).toLocaleDateString(getLang(), withYear ? { year: '2-digit', month: 'numeric', day: 'numeric' } : { month: 'numeric', day: 'numeric' });
-  const na = () => `<span class="muted">${esc(t('st.notRecorded'))}</span>`;
+  const na = () => `<span class="text-muted">${esc(t('st.notRecorded'))}</span>`;
   // 「128/82（26/52）」；沒有紀錄時顯示「未記錄」
   const avgOf = (a, total) => (a.n ? esc(`${bp(a)}（${t('st.nOf', { n: a.n, total })}）`) : na());
   const catText = (a) => `cat-text cat-${classify(a.systolic, a.diastolic)}`;
@@ -31,7 +31,7 @@ export function createStatsView(root, { t, getLang, getRecords, onAiAnalysis }) 
     return `<div class="chart-slot" data-chart="${chartSpecs.length - 1}"></div>`;
   };
   const card = (title, body) => `<section class="card stat-card"><h2>${esc(title)}</h2>${body}</section>`;
-  const notEnough = () => `<p class="muted small">${esc(t('st.notEnough'))}</p>`;
+  const notEnough = () => `<p class="form-hint">${esc(t('st.notEnough'))}</p>`;
 
   // 期間：最近 N 天（含今天）；全部 = 最早紀錄到今天
   function resolveRange(all) {
@@ -49,16 +49,16 @@ export function createStatsView(root, { t, getLang, getRecords, onAiAnalysis }) 
       <div class="stats-filters">
         <div class="filter-group">
           <span class="filter-label">${esc(t('st.range'))}</span>
-          <div class="seg range-seg" role="radiogroup" aria-label="${esc(t('st.range'))}">
-            ${RANGES.map((k) => `<button type="button" role="radio" data-range="${k}" aria-checked="${state.range === k}">${esc(t(`st.r${k}`))}</button>`).join('')}
+          <div class="chart-type-toggle range-seg" role="radiogroup" aria-label="${esc(t('st.range'))}">
+            ${RANGES.map((k) => `<button type="button" role="radio" class="chart-type-btn${state.range === k ? ' active' : ''}" data-range="${k}" aria-checked="${state.range === k}">${esc(t(`st.r${k}`))}</button>`).join('')}
           </div>
         </div>
       </div>
       <div class="stats-tabs-row">
-        <div class="seg stats-tabs" role="tablist">
-          ${['self', 'doctor'].map((tab) => `<button type="button" role="tab" data-tab="${tab}" aria-selected="${state.tab === tab}">${esc(t(`st.tab_${tab}`))}</button>`).join('')}
+        <div class="chart-type-toggle sub-tabs stats-tabs" role="tablist">
+          ${['self', 'doctor'].map((tab) => `<button type="button" role="tab" class="chart-type-btn${state.tab === tab ? ' active' : ''}" data-tab="${tab}" aria-selected="${state.tab === tab}">${esc(t(`st.tab_${tab}`))}</button>`).join('')}
         </div>
-        <button type="button" class="ai-chip no-print" data-ai title="${esc(t('ai.desc'))}">${icon('sparkle')}<span>${esc(t('ai.title'))}</span></button>
+        <button type="button" class="btn btn-outline btn-sm ai-chip no-print" data-ai title="${esc(t('ai.desc'))}">${icon('sparkles')}<span>${esc(t('ai.title'))}</span></button>
       </div>`;
   }
 
@@ -84,16 +84,16 @@ export function createStatsView(root, { t, getLang, getRecords, onAiAnalysis }) 
       <details class="table-view">
         <summary>${esc(t('cat.legendTitle'))}</summary>
         <ul class="cat-legend small">
-          ${CATEGORIES.map((c) => `<li>${catDot(c)}<strong>${esc(t(`cat.${c}`))}</strong><span class="muted">${esc(t(`catDesc.${c}`))}</span></li>`).join('')}
+          ${CATEGORIES.map((c) => `<li>${catDot(c)}<strong>${esc(t(`cat.${c}`))}</strong><span class="text-muted">${esc(t(`catDesc.${c}`))}</span></li>`).join('')}
         </ul>
-        <p class="muted small">${esc(t('cat.legendNote'))}</p>
+        <p class="form-hint">${esc(t('cat.legendNote'))}</p>
       </details>`;
   }
 
   // 平均表：第一欄標籤、平均血壓（分級色）、平均心跳、次數
   const avgRow = (label, a) => (a.n ? `<tr><th scope="row">${esc(label)}</th><td class="num ${catText(a)}">${bp(a)}</td><td class="num">${a.pulse ?? '—'}</td><td class="num">${a.n}</td></tr>` : '');
   const avgTable = (firstHeader, rows) => `
-    <div class="table-wrap"><table>
+    <div class="table-wrap"><table class="scroll-grid">
       <thead><tr><th>${esc(firstHeader)}</th><th class="num">${esc(t('st.avg'))}</th><th class="num">${esc(t('st.avgPulse'))}</th><th class="num">${esc(t('st.colN'))}</th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>`;
@@ -107,7 +107,7 @@ export function createStatsView(root, { t, getLang, getRecords, onAiAnalysis }) 
   function medsCard(meds) {
     if (!meds.any) return '';
     const rows = avgRow(t('opt.tags.before_meds'), meds.before) + avgRow(t('opt.tags.after_meds'), meds.after);
-    return card(t('st.medsTitle'), `${avgTable(t('st.colMeds'), rows)}<p class="muted small">${esc(t('st.medsNote'))}</p>`);
+    return card(t('st.medsTitle'), `${avgTable(t('st.colMeds'), rows)}<p class="form-hint">${esc(t('st.medsNote'))}</p>`);
   }
 
   function deltaHtml(cur, prev) {
@@ -131,7 +131,7 @@ export function createStatsView(root, { t, getLang, getRecords, onAiAnalysis }) 
         ${tile(t('st.avgPulse'), s.avg.pulse ?? '—')}
         ${tile(t('st.days'), `${s.days}<small>/${s.n}</small>`, `<div class="tile-delta">${esc(t('st.readings'))} ${s.n}</div>`)}
       </div>
-      ${prev && days ? `<p class="muted small">${esc(t('st.vsPrev', { n: days }))}</p>` : ''}
+      ${prev && days ? `<p class="form-hint">${esc(t('st.vsPrev', { n: days }))}</p>` : ''}
       ${card(t('st.trendTitle'), trendChart(records))}
       <div class="stat-grid">
         ${card(t('st.periodTitle'), periodTable(s))}
@@ -150,9 +150,9 @@ export function createStatsView(root, { t, getLang, getRecords, onAiAnalysis }) 
       <header class="report-head">
         <div>
           <h2>${esc(t('st.reportTitle'))}</h2>
-          <p class="muted small">${esc(t('st.generated', { d: dateText(localDate(new Date())) }))}</p>
+          <p class="form-hint">${esc(t('st.generated', { d: dateText(localDate(new Date())) }))}</p>
         </div>
-        <button type="button" class="btn ghost small no-print btn-with-icon" data-print>${icon('print')}${esc(t('st.print'))}</button>
+        <button type="button" class="btn btn-outline btn-sm no-print" data-print>${icon('printer')}${esc(t('st.print'))}</button>
       </header>
       ${card(t('st.keyFigures'), `
         <dl class="key-figures">
@@ -170,7 +170,7 @@ export function createStatsView(root, { t, getLang, getRecords, onAiAnalysis }) 
         </dl>`)}
       ${card(t('st.trendTitle'), trendChart(records))}
       ${card(t('st.categoryTitle'), categoryList(s))}
-      <p class="muted small report-foot">${esc(t('st.reportFooter'))}</p>`;
+      <p class="form-hint report-foot">${esc(t('st.reportFooter'))}</p>`;
   }
 
   // ---------- 主要繪製 ----------
@@ -191,7 +191,7 @@ export function createStatsView(root, { t, getLang, getRecords, onAiAnalysis }) 
       if (p.n) prev = p;
     }
     const body = !s.n
-      ? `<p class="muted empty-state">${esc(t('st.noData'))}</p>`
+      ? `<p class="empty-state">${esc(t('st.noData'))}</p>`
       : state.tab === 'doctor' ? doctorHtml(records, range, s, meds) : selfHtml(records, s, prev, meds);
     root.innerHTML = `${filtersHtml()}<div class="stats-body" data-tab="${state.tab}">${body}</div>`;
     drawCharts();
@@ -209,12 +209,18 @@ export function createStatsView(root, { t, getLang, getRecords, onAiAnalysis }) 
     if (e.target.closest('[data-ai]')) return onAiAnalysis?.();
     const el = e.target.closest('[data-range],[data-tab],[data-print]');
     if (!el) return;
-    if (el.dataset.print !== undefined) return window.print();
+    if (el.dataset.print !== undefined) return printReport();
     if (el.dataset.range) state.range = el.dataset.range;
     if (el.dataset.tab) state.tab = el.dataset.tab;
     save();
     render();
   });
+  // 列印／存 PDF：只印看診摘要（ui.js 的 printDoc 放進 #print-root，列印時其他畫面都藏起來）
+  function printReport() {
+    const body = root.querySelector('.stats-body');
+    printDoc(`<div class="print-report">${body.innerHTML}</div>`, `BPack ${t('st.reportTitle')} ${localDate(new Date())}`);
+  }
+
   attachTooltips(root);
 
   let resizeTimer;

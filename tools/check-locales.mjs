@@ -24,7 +24,8 @@ const report = (label, keys) => {
 
 for (const file of (await readdir(dir)).filter((f) => f.endsWith('.js') && f !== 'en.js')) {
   const loc = await load(file);
-  report(`${file}: missing`, Object.keys(base).filter((k) => !(k in loc)));
+  // reze.*（共用檔的字）：中文介面用共用檔自己的中文（js/config.js 的 t），中文語系檔不用寫
+  report(`${file}: missing`, Object.keys(base).filter((k) => !(k in loc) && !(k.startsWith('reze.') && file.startsWith('zh'))));
   report(`${file}: extra`, Object.keys(loc).filter((k) => !(k in base)));
   report(`${file}: variable mismatch`, Object.keys(base).filter((k) => k in loc
     && [...vars(base[k])].sort().join() !== [...vars(loc[k])].sort().join()));
@@ -42,6 +43,10 @@ for (const file of (await readdir(jsDir)).filter((f) => f.endsWith('.js'))) {
   const src = await readFile(path.join(jsDir, file), 'utf8');
   for (const [, key] of src.matchAll(/\bt\(\s*'([\w.]+)'/g)) used.add(key);
 }
+// 共用檔的字典（js/strings.js）每個 key 都要有英文 reze.<key>
+const { STRINGS } = await import(pathToFileURL(path.join(root, 'js', 'strings.js')).href);
+report('reze-helper strings missing in en.js (reze.<key>, see reze-helper docs/i18n.md)', Object.keys(STRINGS).filter((k) => k !== 'locale' && !(`reze.${k}` in base)));
+report('reze.* in en.js but not in js/strings.js', Object.keys(base).filter((k) => k.startsWith('reze.') && !(k.slice(5) in STRINGS)));
 report('used but missing in en.js', [...used].filter((k) => !(k in base)).sort());
 
 console.log(problems ? `\n${problems} problem(s)` : `All locales match en.js; all ${used.size} statically used keys exist`);

@@ -35,15 +35,18 @@
   });
   media.addEventListener('change', theme.apply); // 跟隨系統時，系統切換就跟著換
 
-  // 文字大小：三個級距，CSS 以 rem 縮放整個版面
-  const fontSize = makePref({
-    key: 'bp.fontSize',
-    allowed: ['standard', 'large', 'xlarge'],
-    fallback: 'standard',
-    onApply: (v) => { document.documentElement.dataset.fontSize = v; },
-  });
+  // 文字大小：共用的 js/fontsize.js 管（設定頁的「字體大小」卡），存在 bpack.fontSize（m／l／xl）。
+  // 這裡只在畫面畫出來之前先套用，避免閃一下；舊版存在 bp.fontSize（standard／large／xlarge），第一次載入時搬過去
+  try {
+    const old = localStorage.getItem('bp.fontSize');
+    if (old) {
+      if (!localStorage.getItem('bpack.fontSize')) localStorage.setItem('bpack.fontSize', { large: 'l', xlarge: 'xl' }[old] ?? 'm');
+      localStorage.removeItem('bp.fontSize');
+    }
+    const size = localStorage.getItem('bpack.fontSize');
+    if (size === 'l' || size === 'xl') document.documentElement.dataset.font = size;
+  } catch { /* 無痕模式 */ }
 
   // 給設定頁用
   window.bpackTheme = { get: theme.get, set: theme.set };
-  window.bpackFontSize = { get: fontSize.get, set: fontSize.set };
 })();
