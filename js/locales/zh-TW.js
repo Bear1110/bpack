@@ -18,8 +18,6 @@ export default {
   'auth.localOnly': '尚未登入：紀錄只存在這個瀏覽器，登入後會同步到你的 Google 雲端硬碟。',
   'auth.notConfigured': '這個網站還沒設定 Google 登入，紀錄只會存在這個瀏覽器。',
   'sync.pending': '{n} 筆尚未同步',
-  'sync.synced': '已同步',
-  'sync.syncing': '同步中…',
   'sync.failed': '同步失敗，紀錄已保留在本機，稍後會再試。',
   'sync.offline': '離線中，紀錄已保留在本機。',
   'sync.conflicts': '有 {n} 筆在其他裝置有較新的修改或已被刪除，已以雲端版本為準。',
@@ -104,7 +102,6 @@ export default {
   'form.secMore': '情況與備註（可不填）',
   'form.save': '儲存',
   'undo.deleted': '已刪除這筆紀錄',
-  'undo.undo': '復原',
 
   // 統計
   'st.kfAfter': '吃藥後平均',
@@ -277,18 +274,13 @@ export default {
 
   // 同步狀態（右上角雲朵、設定頁）
   'sync.st.local': '只存在這台裝置',
-  'sync.st.signedOut': '未登入',
-  'sync.st.pending': '待同步',
-  'sync.st.error': '還沒存到雲端',
   'sync.st.offline': '離線中',
   'sync.tipSignIn': '按一下用 Google 登入',
   'sync.tipSettings': '按一下看同步設定',
   'sync.expiredBanner': 'Google 登入過期了，最近的紀錄還沒同步到試算表。',
-  'sync.fixed': '試算表有 {n} 列整理過（缺 id 或重複）。',
   'sync.allUploaded': '所有紀錄都已上傳。',
   'sync.lastSync': '上次同步 {time}',
   'auth.signedIn': '已登入 {email}',
   'clear.notSynced': '這台裝置已刪除，但試算表還沒同步成功，稍後會自動再試；也可以按「立即同步」。',
-  'error.storageFull': '這台裝置的儲存空間滿了，剛剛的修改還沒存好。請先登入同步，或匯出備份後清出空間。',
   'demo.noSync': '示範模式：不會同步。',
 };

@@ -11,8 +11,8 @@ import { createStatsView } from './statsview.js';
 import { renderCalendar as calendarHtml, circleSvg } from './calendar.js';
 import { buildPrompt, parseImport, buildExport } from './importer.js';
 import { AI_PRESETS, AI_DAYS, buildAnalysisPrompt, aiLinks } from './aianalysis.js';
-import { applyIcons, icon, toast, guardSubmit, initListTables, initSegmented, withBusy, downloadFile, copyText,
-  formModal, guardClose, confirmTyped, openModal, modalHeader, closeModal, modal } from './ui.js';
+import { applyIcons, icon, toast, toastUndo, initDataToasts, guardSubmit, initListTables, initSegmented, withBusy, downloadFile, copyText,
+  formModal, guardClose, confirmTyped, openModal, modalHeader, modal } from './ui.js';
 import { fontSizeCard } from './fontsize.js';
 import { installCard, install as installApp, onInstallChange } from './install.js';
 import { esc, catDot, chipHtml } from './html.js';
@@ -66,13 +66,11 @@ function scheduleRender() {
 
 // ---------- 同步 ----------
 
-const STATUS_KEY = { local: 'sync.st.local', idle: 'sync.st.local', 'signed-out': 'sync.st.signedOut', expired: 'auth.reconnect', syncing: 'sync.syncing', synced: 'sync.synced', pending: 'sync.st.pending', error: 'sync.st.error' };
-const SYNC_ICON = { synced: 'cloud-check', pending: 'cloud-up', syncing: 'cloud-sync' }; // 其他：cloud-off
 const offline = () => !navigator.onLine;
 
+// 狀態文字用共用的 sync.statusText（「本機」「重新連線」換成網站的字：config.js 的 t）；離線時的失敗改說「離線中」
 function statusText(status = sync.state.status) {
-  if (status === 'error' && offline()) return t('sync.st.offline');
-  return t(STATUS_KEY[status] ?? 'sync.st.local');
+  return status === 'error' && offline() ? t('sync.st.offline') : sync.statusText(status);
 }
 
 function renderSyncPill() {
@@ -83,7 +81,7 @@ function renderSyncPill() {
   const n = ['syncing', 'local', 'idle'].includes(status) ? 0 : db.pendingCount();
   const text = statusText(status);
   pill.dataset.status = status;
-  $('#sync-icon').setAttribute('href', `#i-${SYNC_ICON[status] || 'cloud-off'}`);
+  $('#sync-icon').setAttribute('href', `#i-${sync.statusIcon(status)}`);
   $('#sync-count').textContent = n || '';
   $('#sync-pill-text').textContent = text + (n ? ` · ${n}` : '');
   const tip = [
@@ -148,8 +146,6 @@ function signOut() {
 }
 
 function onSyncStatus() {
-  const fixed = sync.takeIssues(); // 試算表上有缺 id、重複的列，同步時修好了
-  if (fixed.length) toast(t('sync.fixed', { n: fixed.length }), 'info', { id: 'sync-fixed' });
   renderSyncPill();
   renderBanner();
   updateAutoReconnect();
@@ -173,12 +169,7 @@ function save(record, isNew) {
 // 刪除後可復原：用原本的 id 放回去（修改時間改成現在，同步時才不會被當成舊資料）
 function deleteWithUndo(record) {
   db.remove('records', record.id);
-  toast(t('undo.deleted'), 'success', {
-    action: {
-      label: t('undo.undo'),
-      run: () => db.insertMissing('records', [{ ...record, updated_at: new Date().toISOString() }]),
-    },
-  });
+  toastUndo(t('undo.deleted'), () => db.insertMissing('records', [{ ...record, updated_at: new Date().toISOString() }]), { type: 'success' });
 }
 
 function emptyRecord() {
@@ -987,9 +978,6 @@ function bindEvents() {
     });
   }
 
-  // 範本彈窗的 ✕、取消
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-action="close-modal"]')) closeModal(); });
-
   const openById = (e) => {
     const li = e.target.closest('li[data-id]');
     if (li) openRecord(li.dataset.id);
@@ -1043,11 +1031,8 @@ function bindEvents() {
   db.onConflict((table, conflicts) => {
     if (table === 'records' && conflicts.length) toast(t('sync.conflicts', { n: conflicts.length }), 'info', { timeout: 8000 });
   });
-  // 這台存不進去（通常是空間滿了）要明講還沒存好，不能默默失敗
-  db.onSaveError((e) => e && toast(t('error.storageFull'), 'error', { timeout: 30000 }));
+  initDataToasts({ db, sync }); // 這台存不進去（空間滿了）、同步時修好試算表的提示
 }
-
-window.appRefresh = scheduleRender; // 同步拉到別台裝置的修改時（js/cloud/sync.js）
 
 async function init() {
   db.load();
@@ -1057,12 +1042,10 @@ async function init() {
   await initI18n();
   $('#lang-select').value = getLang();
   refreshLanguage();
-  // 重新整理前先把修改寫進 localStorage、等進行中的同步結束（同步到一半重新整理，剛送出的新紀錄會再送一次）
-  watchForUpdate({
-    ask: () => { updateReady = true; renderBanner(); },
-    save: async () => { db.saveNow(); if (sync.auth.hasValidToken()) await sync.syncNow(); db.saveNow(); },
-  });
+  // 重新整理前先把修改寫進 localStorage（進行中的同步 update.js 自己會等）
+  watchForUpdate({ ask: () => { updateReady = true; renderBanner(); }, save: db.saveNow });
   sync.onStatus(onSyncStatus);
+  sync.onRemoteChange(scheduleRender); // 同步拉到別台裝置的修改
   await sync.initSync(); // 示範模式沒有 CLIENT_ID：狀態一直是「本機」
   render();
 }

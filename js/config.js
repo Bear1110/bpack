@@ -16,8 +16,11 @@ export const SPREADSHEET_TITLE = () => i18n.t('app.sheetTitle');
 
 // 共用檔（ui.js、fontsize.js、install.js、db.js、cloud/*）的字跟著網站的語言走（reze-helper 的 docs/i18n.md）。
 // 翻譯放在 locales 的 reze.<key>；中文介面用共用檔自己的中文，其他語言缺的 key（i18n.t 回傳 key 本身）也用中文
+// 同步狀態有幾個用 BPack 自己的字（每種語言都換）：「只存在這台裝置」、可以點的「重新連線」
+const OWN_KEYS = { 'sync.st.local': 'sync.st.local', 'sync.st.idle': 'sync.st.local', 'sync.st.expired': 'auth.reconnect' };
 export const t = (key, vars) => {
   if (key === 'locale') return i18n.getLang();
+  if (OWN_KEYS[key]) return i18n.t(OWN_KEYS[key], vars);
   if (i18n.getLang().startsWith('zh')) return undefined;
   const k = `reze.${key}`;
   const s = i18n.t(k, vars);
